@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rengøring">
+<title>Rengøringstilsyn</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f0;color:#1a1a18}
+  .header{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e8e6df;padding:12px 16px 10px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .header h1{font-size:18px;font-weight:600;color:#1a1a18;display:flex;align-items:center;gap:8px}
+  .header h1 span.icon{font-size:20px}
+  select{font-size:14px;padding:6px 10px;border-radius:10px;border:1px solid #d0cec7;background:#f4f4f0;color:#1a1a18;font-family:inherit;-webkit-appearance:none;appearance:none;padding-right:24px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+  .date-row{display:flex;align-items:center;gap:8px}
+  .date-row input[type=date]{font-size:13px;padding:5px 10px;border-radius:10px;border:1px solid #d0cec7;background:#f4f4f0;color:#1a1a18;font-family:inherit}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:#c8c6bf;margin-left:auto;transition:background 0.3s}
+  .sync-dot.syncing{background:#f0a500;animation:pulse 1s infinite}
+  .sync-dot.saved{background:#2d9e6e}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .stats-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid #e8e6df}
+  .stat{background:#f4f4f0;border-radius:12px;padding:8px 6px;text-align:center}
+  .stat-num{font-size:22px;font-weight:700}
+  .stat-lbl{font-size:11px;color:#888;margin-top:1px}
+  .stat-num.ok{color:#1a7a52}
+  .stat-num.bad{color:#c0430f}
+  .stat-num.tot{color:#1a1a18}
+  .section-header{padding:10px 16px 8px;background:#eceae3;font-size:11px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.08em;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;border-bottom:1px solid #dedad2}
+  .section-header svg{transition:transform 0.2s;flex-shrink:0}
+  .section.collapsed .section-header svg{transform:rotate(-90deg)}
+  .section.collapsed .task-card{display:none}
+  .task-card{background:#fff;border-bottom:1px solid #eceae3;padding:13px 16px;transition:background 0.15s}
+  .task-card.done{background:#edf8f2}
+  .task-card.problem{background:#fef1ec}
+  .task-id{font-size:11px;color:#aaa;margin-bottom:2px;font-weight:600;letter-spacing:0.05em}
+  .task-name{font-size:15px;font-weight:600;color:#1a1a18;line-height:1.3;margin-bottom:3px}
+  .task-desc{font-size:12px;color:#777;line-height:1.45}
+  .task-teacher{font-size:11px;color:#1a7a52;font-weight:600;margin-top:4px;display:flex;align-items:center;gap:4px}
+  .by-label{font-size:11px;color:#1a7a52;margin-top:4px;font-weight:500}
+  .by-label.prob-by{color:#c0430f}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .btn-ok,.btn-prob{padding:9px 0;border-radius:10px;border:1.5px solid;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.15s;-webkit-tap-highlight-color:transparent;active:scale(0.97)}
+  .btn-ok{border-color:#5DCAA5;background:#edf8f2;color:#1a7a52}
+  .btn-ok.active{background:#1a7a52;color:#fff;border-color:#1a7a52}
+  .btn-prob{border-color:#f0997b;background:#fef1ec;color:#c0430f}
+  .btn-prob.active{background:#c0430f;color:#fff;border-color:#c0430f}
+  .note-box{margin-top:10px;display:none}
+  .note-box textarea{width:100%;font-size:13px;border:1px solid #d0cec7;border-radius:10px;padding:8px 10px;font-family:inherit;color:#1a1a18;background:#fafaf8;resize:none;line-height:1.4}
+  .note-box textarea:focus{outline:none;border-color:#aaa}
+  .save-note-btn{margin-top:6px;padding:7px 16px;border-radius:8px;border:1px solid #d0cec7;background:#f4f4f0;font-size:13px;font-family:inherit;color:#444;cursor:pointer}
+  .save-note-btn:active{background:#e0deda}
+  .note-saved-msg{font-size:11px;color:#1a7a52;margin-left:8px;opacity:0;transition:opacity 0.3s}
+  .note-saved-msg.show{opacity:1}
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:flex-end}
+  .overlay.show{display:flex}
+  .setup-sheet{background:#fff;border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-width:480px;margin:0 auto}
+  .setup-sheet h2{font-size:18px;font-weight:700;margin-bottom:8px}
+  .setup-sheet p{font-size:14px;color:#666;margin-bottom:20px;line-height:1.5}
+  .setup-sheet input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid #d0cec7;font-family:inherit;margin-bottom:12px;color:#1a1a18}
+  .setup-sheet input:focus{outline:none;border-color:#1a7a52}
+  .btn-primary{width:100%;padding:14px;border-radius:12px;border:none;background:#1a7a52;color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .btn-primary:active{background:#155f40}
+  .empty-state{text-align:center;padding:40px 20px;color:#aaa;font-size:14px}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid #ddd;border-top-color:#1a7a52;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .firebase-notice{background:#fff8e6;border:1px solid #f0d080;border-radius:12px;margin:16px;padding:14px 16px;font-size:13px;color:#7a5800;line-height:1.5}
+  .firebase-notice strong{display:block;margin-bottom:4px;font-size:14px}
+  .firebase-notice a{color:#1a7a52;text-decoration:none;font-weight:600}
+  .pb{padding-bottom:32px}
+</style>
+</head>
+<body>
+
+<!-- SETUP OVERLAY – vises hvis Firebase ikke er konfigureret -->
+<div class="overlay" id="setupOverlay">
+  <div class="setup-sheet">
+    <h2>🔧 Første opsætning</h2>
+    <p>Indsæt din Firebase-konfiguration. Du får den fra Firebase Console (se vejledning nedenfor).</p>
+    <input type="text" id="fbApiKey" placeholder="apiKey" autocomplete="off">
+    <input type="text" id="fbProjectId" placeholder="projectId" autocomplete="off">
+    <input type="text" id="fbAppId" placeholder="appId" autocomplete="off">
+    <button class="btn-primary" onclick="saveConfig()">Gem og start app</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-top">
+    <h1><span class="icon">🧹</span> Rengøringstilsyn</h1>
+    <select id="teacherSel" onchange="setTeacher(this.value)">
+      <option value="">Vælg initialer</option>
+      <option>LK</option><option>TJ</option><option>MP</option><option>AB</option>
+      <option>ML</option><option>RJ</option><option>VM</option><option>BD</option>
+      <option>JA</option><option>NM</option><option>KV</option><option>CS</option>
+      <option>MG</option><option>CG</option><option>BL</option><option>PH</option>
+      <option>AN</option><option>SJ</option><option>HK</option><option>TR</option>
+    </select>
+  </div>
+  <div class="date-row">
+    <span style="font-size:13px;color:#888">📅</span>
+    <input type="date" id="datePick" onchange="changeDate(this.value)">
+    <div class="sync-dot" id="syncDot" title="Synkroniseringsstatus"></div>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num tot" id="sTot">—</div><div class="stat-lbl">Opgaver</div></div>
+  <div class="stat"><div class="stat-num ok" id="sOk">0</div><div class="stat-lbl">Løst</div></div>
+  <div class="stat"><div class="stat-num bad" id="sBad">0</div><div class="stat-lbl">Problemer</div></div>
+</div>
+
+<div id="taskList" class="pb"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const SECTIONS = [
+  {id:'daglig',name:'Daglig rengøring – Hovedbygning',tasks:[
+    {id:'z',name:'Toilet i lejlighed',desc:'Støvsuge, gulvvask, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:''},
+    {id:'x',name:'Forgang i lejlighed + gang',desc:'Støvsuge, gulvvask, aftørring af dørhåndtag, vindueskarm',teacher:'LK'},
+    {id:'y',name:'Musik / vaskekælder (man.)',desc:'Rydde op, fjerne skrald, støvsuge, gulvvask, stole på plads og aftørring af reol med sangbøger',teacher:''},
+    {id:'V1',name:'Spisesal',desc:'Støvsuge, gulvvask, aftørring af dørhåndtag og vindueskarm',teacher:'ML'},
+    {id:'V2',name:'Forgang 9, 10 og 11 + toiletter',desc:'Støvsuge, gulvvask, fjerne skrald (husk også imellem tremmerne)',teacher:'TJ'},
+    {id:'V3',name:'Klasse 11',desc:'Stole op, støvsuge, gulvvask, fjerne skrald',teacher:''},
+    {id:'V4',name:'Klasse 9-10',desc:'Stole op, støvsuge, gulvvask, fjerne skrald',teacher:'AB/LK'},
+    {id:'V5',name:'Fodbold-kælder og græsplæne',desc:'Rydde op, feje, støvsuge og aftørring – samle skrald på græsset og i buskene',teacher:''},
+    {id:'V6',name:'Bagtrappen + glasgang ned til kælder',desc:'Støvsuge, vask, aftørring af gelænder og dørhåndtag (husk også imellem tremmerne)',teacher:'MP'},
+    {id:'V7',name:'Toilet ved drenge',desc:'Støvsuge, gulvvask, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:''},
+    {id:'V8',name:'Baderum drenge',desc:'Støvsuge, vask af gulv, aftørring af vask, armatur og dørhåndtag. Tøm skraldepose',teacher:'ML'},
+    {id:'V9',name:'Gang fra V1–V9',desc:'Støvsuge, gulvvask, aftørring af dørhåndtag, vindueskarm',teacher:'AB'},
+    {id:'V10',name:'Toilet piger',desc:'Støvsuge, gulvvask, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:'ML'},
+    {id:'V11',name:'Baderum pige',desc:'Støvsuge og vask af gulv, aftørring af armatur og vask og dørhåndtag',teacher:''},
+    {id:'V12',name:'Spisesalen (aften)',desc:'Feje/støvsuge hver aften + tørre vindueskarme, paneler og hylder af, samt vaske gulvet grundigt om tirsdagen',teacher:''},
+    {id:'V13',name:'Trappe til spisesal',desc:'Støvsuge og vaske gulv. Aftørring af armatur',teacher:'RJ'},
+    {id:'V14',name:'Gymhuset',desc:'Feje, skrald + alm. oprydning',teacher:'ML/LK'},
+    {id:'V15',name:'Glasgangene',desc:'Fjerne skrald og tømme skraldespande',teacher:'RJ'},
+    {id:'V16',name:'Hallen',desc:'Feje, skrald + alm. oprydning',teacher:''},
+    {id:'V17',name:'Bøffen',desc:'Rydde op, feje, støvsuge og aftørring',teacher:''},
+    {id:'V18',name:'Dagligstuen',desc:'Rydde op, støvsuge, gulvvask og tørre støv af i vindueskarme',teacher:'RJ'},
+    {id:'V19',name:'Gang fra V10–V19',desc:'Støvsuge, gulvvask, fjerne skrald',teacher:'AB'},
+  ]},
+  {id:'Ahus',name:'A-huset',tasks:[
+    {id:'AV1',name:'Vikar-værelse',desc:'Tager andres opgaver ved sygdom – besked fra lærer ved hver rengøring',teacher:''},
+    {id:'AV2',name:'Atriumgården og bag ved husene',desc:'Samle skrald og rydde op bag ved husene',teacher:''},
+    {id:'AV3',name:'Baderum',desc:'Støvsuge og vaske gulv i baderum. Aftørring af armatur',teacher:'VM'},
+    {id:'AV4',name:'Fællesrum og tekøkken',desc:'Støvsuge og vaske gulv i fællesrummet. Aftørring af vask og køleskab',teacher:''},
+    {id:'AV5',name:'Toiletter og håndvask',desc:'Støvsuge, vask af gulv, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:''},
+  ]},
+  {id:'Bhus',name:'B-huset',tasks:[
+    {id:'BV1',name:'Baderum',desc:'Støvsuge, vask af gulv, aftørring af armatur',teacher:'VM'},
+    {id:'BV2',name:'Toilet',desc:'Støvsuge, vask af gulv, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:'BD'},
+    {id:'BV3',name:'Fællesrum og tekøkken',desc:'Støvsuge, aftørring af vask og køleskab',teacher:''},
+    {id:'BV4',name:'Skrald og oprydning af rengøringsartikler',desc:'Alle skraldespande inkl. madamposer. Oprydning af støvsuger, gulvmopper/klude – afleveres i kælderen',teacher:''},
+  ]},
+  {id:'Chus',name:'C-huset',tasks:[
+    {id:'CV1',name:'Baderum',desc:'Støvsuge, vask af gulv, aftørring af armatur',teacher:'JA'},
+    {id:'CV2',name:'Toilet',desc:'Støvsuge, vask af gulv, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:'JA'},
+    {id:'CV3',name:'Fællesrum og tekøkken',desc:'Støvsuge, aftørring af vask og køleskab',teacher:''},
+    {id:'CV4',name:'Skrald og oprydning af rengøringsartikler',desc:'Alle skraldespande inkl. madamposer. Oprydning af støvsuger, gulvmopper/klude – afleveres i kælderen',teacher:''},
+  ]},
+  {id:'Dhus',name:'D-huset',tasks:[
+    {id:'DV1',name:'Baderum',desc:'Støvsuge, vask af gulv, aftørring af armatur',teacher:'NM'},
+    {id:'DV2',name:'Toilet',desc:'Støvsuge, vask af gulv, aftørring af armatur, vask og dørhåndtag. Rens af toilet',teacher:'NM'},
+    {id:'DV3',name:'Fællesrum og tekøkken',desc:'Støvsuge, aftørring af vask og køleskab',teacher:''},
+    {id:'DV4',name:'Skrald og oprydning af rengøringsartikler',desc:'Alle skraldespande inkl. madamposer. Oprydning af støvsuger, gulvmopper/klude – afleveres i kælderen',teacher:'BD/KV'},
+  ]},
+  {id:'Ehus',name:'E-huset',tasks:[
+    {id:'EV1',name:'Havestuen',desc:'Støvesuges, vask af gulv overalt, tømning af skraldespand',teacher:'KV'},
+    {id:'EV2',name:'Toiletter',desc:'Rens af toilet og rengøring af selve toilettet. Aftørring af vask. Vask af gulv, støvsuge og vaske gulv på toilettet',teacher:''},
+    {id:'EV3',name:'Fjerne tyggegummi fra fliser i Atriumgården',desc:'Find 2 skrabere, og få fjernet alle hvide tyggegummipletter',teacher:''},
+    {id:'EV4',name:'Fællesområde + entre',desc:'Støvsuge og vaske gulv i fællesrummet. Aftørring af vask og køleskab',teacher:''},
+    {id:'EV5',name:'Baderum og skrald væk',desc:'Alle skraldespande inkl. madamposer. Oprydning af rengøringsartikler – afleveres i kælderen',teacher:''},
+  ]},
+];
+
+const ALL_TASKS = SECTIONS.flatMap(s=>s.tasks);
+
+let db = null;
+let currentDate = new Date().toISOString().split('T')[0];
+let currentTeacher = localStorage.getItem('ren_teacher') || '';
+let state = {};
+let collapsed = {};
+let unsubscribe = null;
+let saveTimer = null;
+
+document.getElementById('datePick').value = currentDate;
+if(currentTeacher) document.getElementById('teacherSel').value = currentTeacher;
+
+function getConfig(){
+  try{ return JSON.parse(localStorage.getItem('fb_config')||'null'); }catch(e){return null;}
+}
+
+function saveConfig(){
+  const cfg = {
+    apiKey: document.getElementById('fbApiKey').value.trim(),
+    projectId: document.getElementById('fbProjectId').value.trim(),
+    appId: document.getElementById('fbAppId').value.trim(),
+  };
+  if(!cfg.apiKey||!cfg.projectId||!cfg.appId){alert('Udfyld alle tre felter');return;}
+  cfg.authDomain = cfg.projectId+'.firebaseapp.com';
+  cfg.storageBucket = cfg.projectId+'.appspot.com';
+  cfg.messagingSenderId = '000000000000';
+  localStorage.setItem('fb_config', JSON.stringify(cfg));
+  document.getElementById('setupOverlay').classList.remove('show');
+  initFirebase(cfg);
+}
+
+async function initFirebase(cfg){
+  setSyncStatus('syncing');
+  try {
+    const app = initializeApp(cfg);
+    db = getFirestore(app);
+    render();
+    subscribeToDate();
+    setSyncStatus('saved');
+  } catch(e) {
+    alert('Firebase-fejl: '+e.message+'\n\nTjek at din konfiguration er korrekt.');
+    setSyncStatus('');
+  }
+}
+
+function subscribeToDate(){
+  if(unsubscribe) unsubscribe();
+  if(!db) return;
+  const ref = doc(db, 'rengoering', currentDate);
+  setSyncStatus('syncing');
+  unsubscribe = onSnapshot(ref, snap=>{
+    state = snap.exists() ? (snap.data().tasks || {}) : {};
+    refreshAllCards();
+    updateStats();
+    setSyncStatus('saved');
+  }, err=>{
+    console.error(err);
+    setSyncStatus('');
+  });
+}
+
+async function persistState(){
+  if(!db) return;
+  setSyncStatus('syncing');
+  try {
+    await setDoc(doc(db,'rengoering',currentDate), {tasks: state, updated: new Date().toISOString()}, {merge:true});
+    setSyncStatus('saved');
+  } catch(e){
+    setSyncStatus('');
+  }
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persistState, 600);
+}
+
+function setSyncStatus(s){
+  const d = document.getElementById('syncDot');
+  d.className = 'sync-dot'+(s?' '+s:'');
+}
+
+window.setTeacher = function(v){
+  currentTeacher = v;
+  localStorage.setItem('ren_teacher', v);
+};
+
+window.changeDate = function(v){
+  currentDate = v;
+  state = {};
+  subscribeToDate();
+};
+
+window.toggleSection = function(id){
+  collapsed[id] = !collapsed[id];
+  const sec = document.getElementById('sec_'+id);
+  sec.classList.toggle('collapsed', collapsed[id]);
+};
+
+window.setStatus = function(taskId, status){
+  if(!currentTeacher){
+    alert('Vælg dine initialer øverst til højre først.');
+    return;
+  }
+  if(!state[taskId]) state[taskId]={};
+  if(state[taskId].status===status){
+    delete state[taskId].status;
+    delete state[taskId].by;
+    delete state[taskId].time;
+  } else {
+    state[taskId].status = status;
+    state[taskId].by = currentTeacher;
+    state[taskId].time = new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+  }
+  updateCard(taskId);
+  updateStats();
+  scheduleSave();
+};
+
+window.saveNote = function(taskId){
+  if(!state[taskId]) state[taskId]={};
+  const ta = document.getElementById('note_'+taskId);
+  state[taskId].note = ta.value;
+  const msg = document.getElementById('notesaved_'+taskId);
+  msg.classList.add('show');
+  setTimeout(()=>msg.classList.remove('show'), 2000);
+  scheduleSave();
+};
+
+function updateCard(id){
+  const s = state[id]||{};
+  const card = document.getElementById('card_'+id);
+  if(!card) return;
+  card.className = 'task-card'+(s.status==='ok'?' done':s.status==='prob'?' problem':'');
+  document.getElementById('btnOk_'+id).className = 'btn-ok'+(s.status==='ok'?' active':'');
+  document.getElementById('btnProb_'+id).className = 'btn-prob'+(s.status==='prob'?' active':'');
+  const byEl = document.getElementById('by_'+id);
+  if(s.by && s.status){
+    byEl.textContent = '✓ '+s.by+(s.time?' kl. '+s.time:'');
+    byEl.className = 'by-label'+(s.status==='prob'?' prob-by':'');
+    byEl.style.display='block';
+  } else { byEl.style.display='none'; }
+  document.getElementById('notebox_'+id).style.display = s.status==='prob'?'block':'none';
+}
+
+function refreshAllCards(){
+  ALL_TASKS.forEach(t=>updateCard(t.id));
+}
+
+function updateStats(){
+  const tot = ALL_TASKS.length;
+  const ok = ALL_TASKS.filter(t=>state[t.id]&&state[t.id].status==='ok').length;
+  const bad = ALL_TASKS.filter(t=>state[t.id]&&state[t.id].status==='prob').length;
+  document.getElementById('sTot').textContent = tot;
+  document.getElementById('sOk').textContent = ok;
+  document.getElementById('sBad').textContent = bad;
+}
+
+function render(){
+  const list = document.getElementById('taskList');
+  list.innerHTML='';
+  SECTIONS.forEach(sec=>{
+    const div = document.createElement('div');
+    div.className='section';
+    div.id='sec_'+sec.id;
+    div.innerHTML=`<div class="section-header" onclick="toggleSection('${sec.id}')">
+      <span>${sec.name}</span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="#888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>`;
+    sec.tasks.forEach(task=>{
+      const s = state[task.id]||{};
+      const card = document.createElement('div');
+      card.className='task-card'+(s.status==='ok'?' done':s.status==='prob'?' problem':'');
+      card.id='card_'+task.id;
+      card.innerHTML=`
+        <div class="task-id">${task.id}</div>
+        <div class="task-name">${task.name}</div>
+        <div class="task-desc">${task.desc}</div>
+        ${task.teacher?`<div class="task-teacher">👤 Ansvarlig: ${task.teacher}</div>`:''}
+        <div class="by-label" id="by_${task.id}" style="display:${s.by&&s.status?'block':'none'}">${s.by?'✓ '+s.by+(s.time?' kl. '+s.time:''):''}</div>
+        <div class="btn-row">
+          <button id="btnOk_${task.id}" class="btn-ok${s.status==='ok'?' active':''}" onclick="setStatus('${task.id}','ok')">✓ Løst</button>
+          <button id="btnProb_${task.id}" class="btn-prob${s.status==='prob'?' active':''}" onclick="setStatus('${task.id}','prob')">⚠ Problem</button>
+        </div>
+        <div class="note-box" id="notebox_${task.id}" style="display:${s.status==='prob'?'block':'none'}">
+          <textarea id="note_${task.id}" rows="2" placeholder="Beskriv hvad der mangler eller ikke er løst...">${s.note||''}</textarea>
+          <div style="display:flex;align-items:center">
+            <button class="save-note-btn" onclick="saveNote('${task.id}')">Gem note</button>
+            <span class="note-saved-msg" id="notesaved_${task.id}">Gemt ✓</span>
+          </div>
+        </div>`;
+      div.appendChild(card);
+    });
+    list.appendChild(div);
+  });
+  updateStats();
+}
+
+// Start
+const cfg = getConfig();
+if(cfg){
+  render();
+  initFirebase(cfg);
+} else {
+  render();
+  document.getElementById('setupOverlay').classList.add('show');
+}
+
+</script>
+</body>
+</html>
